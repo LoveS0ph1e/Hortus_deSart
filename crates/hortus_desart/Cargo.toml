@@ -1,0 +1,51 @@
+[package]
+name = "hortus_desart"
+version = "1.0.0"
+edition = "2021"
+authors = ["Sethyrial"]
+description = "Zero-invasion in-game wardrobe and character-feel plugin for Elden Ring: Nightreign (ModEngine 3)"
+license = "Apache-2.0"
+repository = "https://github.com/LoveS0ph1e/Hortus_deSart"
+readme = "../../README.md"
+keywords = ["elden-ring", "nightreign", "me3", "mod", "wardrobe"]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+thiserror = "2"
+log = { version = "0.4", features = ["std"] }
+minhook = "0.9"
+hudhook = { path = "../../vendor/hudhook" }
+flate2 = "1"
+quick-xml = "0.37"
+swf = "0.2"
+tiny-skia = "0.11"
+ttf-parser = "0.25"
+image = { version = "0.25", default-features = false, features = ["png"] }
+windows = { version = "0.58", features = [
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D12",
+    "Win32_Graphics_Direct3D_Fxc",
+    "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_Security_Cryptography",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
+    "Win32_System_ProcessStatus",
+    "Win32_System_SystemServices",
+    "Win32_System_Threading",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[dev-dependencies]
+tempfile = "3"

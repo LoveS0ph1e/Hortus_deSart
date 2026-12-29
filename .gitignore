@@ -1,0 +1,19 @@
+/target
+/dist
+*.pdb
+*.log
+*.dll
+state.json
+# Never commit copyrighted game assets, fonts, or archives
+*.partsbnd.dcx
+*.tpf
+*.tpf.dcx
+*.dds
+*.gfx
+*.ttf
+*.ttc
+*.otf
+*.bhd
+*.bdt
+*.zz
+*.zip
