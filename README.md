@@ -18,16 +18,20 @@ It appends an **Appearance** (`外观`) tab to the end of the game's native menu
 
 ## Installation
 
-Hortus deSart loads as a single native DLL under ModEngine 3 (`me3`). Place the plugin folder and compatible skin folders beside a `.me3` profile (or drag them into ME3 Manager):
+Hortus deSart loads as a single native DLL under ModEngine 3 (`me3`).
+
+- **ME3 Manager**: Drag the plugin `.zip` (or a bundled skin `.zip`) directly into the window and click **Merge** when prompted (`Hortus_deSart/hortus_desart/` is imported alongside the DLL automatically).
+- **CLI / manual profile**: Place the plugin folder and compatible skin folders beside a `.me3` profile:
 
 ```text
 ProfileDir/
 ├── Launch_Nightreign.me3
 ├── Hortus_deSart/
 │   ├── hortus_desart.dll
-│   ├── hortus_desart.ini
-│   ├── appearance_icon.png   # optional: top tab icon
-│   └── default_icon.png      # optional: emblem for the Default slot
+│   └── hortus_desart/
+│       ├── config.ini
+│       ├── appearance_icon.png   # optional: top tab icon
+│       └── default_icon.png      # optional: emblem for the Default slot
 └── ExampleSkin/
     ├── wardrobe_skin.json
     ├── preview.png
@@ -69,7 +73,7 @@ Press `Esc` in-game to open the menu, then navigate to the trailing **Appearance
   - `Ctrl+/` — Cycle to the next skin
   - `Ctrl+\` — Reset to the vanilla outfit
 
-Configuration lives in `Hortus_deSart/hortus_desart.ini`:
+Configuration lives in `Hortus_deSart/hortus_desart/config.ini` (a flat `Hortus_deSart/hortus_desart.ini` beside the DLL is also recognized as a fallback):
 
 ```ini
 [General]

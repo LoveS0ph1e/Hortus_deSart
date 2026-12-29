@@ -43,6 +43,8 @@ use crate::i18n::{resolve_language, ResolvedLang, Strings};
 use crate::state::WardrobeState;
 use crate::ui::appearance::{AppearanceOverlay, PreloadedUiAssets};
 
+pub const COMPANION_SUBDIR: &str = "hortus_desart";
+
 const MODULE_WAIT_ATTEMPTS: usize = 50;
 const MODULE_WAIT_INTERVAL: Duration = Duration::from_millis(200);
 const HOOK_INSTALL_ATTEMPTS: usize = 5;
@@ -356,6 +358,25 @@ fn init_dx12_overlay(
     }
 }
 
+/// Resolves the INI configuration file path relative to the DLL directory.
+///
+/// Prefers `<dll_dir>/hortus_desart/config.ini` (ME3 Manager native companion layout),
+/// falling back to `<dll_dir>/hortus_desart.ini` and `<dll_dir>/hortus_desart/hortus_desart.ini`.
+pub fn resolve_ini_path(dll_dir: &Path) -> PathBuf {
+    let companion_dir = dll_dir.join(COMPANION_SUBDIR);
+    let candidates = [
+        companion_dir.join("config.ini"),
+        dll_dir.join("hortus_desart.ini"),
+        companion_dir.join("hortus_desart.ini"),
+    ];
+    for candidate in &candidates {
+        if candidate.is_file() {
+            return candidate.clone();
+        }
+    }
+    candidates[0].clone()
+}
+
 fn bootstrap_worker(hinst_raw: usize) {
     // 1. Resolve DLL directory off the loader lock.
     let dll_dir = resolve_dll_dir(hinst_raw);
@@ -370,8 +391,8 @@ fn bootstrap_worker(hinst_raw: usize) {
         dll_dir.display()
     );
 
-    // 3. Load hortus_desart.ini via Config::load_or_default.
-    let ini_path = dll_dir.join("hortus_desart.ini");
+    // 3. Load configuration via Config::load_or_default.
+    let ini_path = resolve_ini_path(&dll_dir);
     let cfg = Config::load_or_default(&ini_path);
     log::info!(
         "Config loaded from {} (exists={}): overlay_ui={}, language={:?}, hdr_paper_white_nits={:.1}",
@@ -525,5 +546,32 @@ mod tests {
         // 2026-12-29 03:38:25.123Z = 1_798_515_505 s + 123 ms
         let ts = UNIX_EPOCH + Duration::from_secs(1_798_515_505) + Duration::from_millis(123);
         assert_eq!(format_utc_timestamp(ts), "2026-12-29 03:38:25.123Z");
+    }
+
+    #[test]
+    fn test_resolve_ini_path_prefers_companion_config_and_falls_back_to_flat() {
+        let root = std::env::temp_dir().join(format!(
+            "hortus_ini_resolve_test_{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+
+        let companion_cfg = root.join(COMPANION_SUBDIR).join("config.ini");
+        let flat_ini = root.join("hortus_desart.ini");
+
+        // Neither present -> canonical companion config.ini path returned.
+        assert_eq!(resolve_ini_path(&root), companion_cfg);
+
+        // Flat legacy hortus_desart.ini present -> used as fallback.
+        std::fs::write(&flat_ini, "[General]\nOverlayUI = 0\n").unwrap();
+        assert_eq!(resolve_ini_path(&root), flat_ini);
+
+        // Companion config.ini present -> takes precedence over flat ini.
+        std::fs::create_dir_all(companion_cfg.parent().unwrap()).unwrap();
+        std::fs::write(&companion_cfg, "[General]\nOverlayUI = 1\n").unwrap();
+        assert_eq!(resolve_ini_path(&root), companion_cfg);
+
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

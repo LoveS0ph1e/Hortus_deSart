@@ -18,16 +18,20 @@
 
 ## 安装与使用
 
-Hortus deSart 以单个原生 DLL 形式由 ModEngine 3（`me3`）加载。将插件目录与兼容皮肤目录放在 `.me3` 配置旁即可（或直接拖入 ME3 Manager 合并管理）：
+Hortus deSart 以单个原生 DLL 形式由 ModEngine 3（`me3`）加载。
+
+- **ME3 Manager**：直接将插件包（或兼容皮肤整合包）的 `.zip` 拖入窗口，弹出导入提示时点击 **「合并」** 即可（`Hortus_deSart/hortus_desart/` 伴生目录会自动一并导入）。
+- **命令行 / 手动配置**：将插件目录与兼容皮肤目录放在 `.me3` 配置旁：
 
 ```text
 配置目录/
 ├── Launch_Nightreign.me3
 ├── Hortus_deSart/
 │   ├── hortus_desart.dll
-│   ├── hortus_desart.ini
-│   ├── appearance_icon.png   # 可选：顶部标签栏图标
-│   └── default_icon.png      # 可选：「默认外观」槽位中央徽章
+│   └── hortus_desart/
+│       ├── config.ini
+│       ├── appearance_icon.png   # 可选：顶部标签栏图标
+│       └── default_icon.png      # 可选：「默认外观」槽位中央徽章
 └── ExampleSkin/
     ├── wardrobe_skin.json
     ├── preview.png
@@ -69,7 +73,7 @@ path = "./ExampleSkin"
   - `Ctrl+/` — 轮询切换下一套皮肤
   - `Ctrl+\` — 恢复当前角色原皮
 
-配置文件位于 `Hortus_deSart/hortus_desart.ini`：
+配置文件位于 `Hortus_deSart/hortus_desart/config.ini`（兼容直接放在 DLL 同级的 `hortus_desart.ini`）：
 
 ```ini
 [General]

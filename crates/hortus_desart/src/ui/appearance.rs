@@ -202,8 +202,52 @@ pub struct PreloadedUiAssets {
     pub skin_images: Vec<PreloadedSkinImages>,
 }
 
+/// Resolves an optional plugin-level PNG (`appearance_icon.png` or `default_icon.png`).
+///
+/// Search order:
+/// 1. `<dll_dir>/<filename>` (direct override beside `hortus_desart.dll`)
+/// 2. `<dll_dir>/hortus_desart/<filename>` (ME3 Manager native companion directory)
+/// 3. Discovered skin package directories and their sibling `Hortus_deSart/` folders.
+pub fn resolve_plugin_icon_path(
+    dll_dir: &std::path::Path,
+    skins: &[SkinEntry],
+    filename: &str,
+) -> Option<std::path::PathBuf> {
+    let direct = dll_dir.join(filename);
+    if direct.is_file() {
+        return Some(direct);
+    }
+
+    let companion = dll_dir.join(crate::COMPANION_SUBDIR).join(filename);
+    if companion.is_file() {
+        return Some(companion);
+    }
+
+    for skin in skins {
+        let in_pkg = skin.package_dir.join(filename);
+        if in_pkg.is_file() {
+            return Some(in_pkg);
+        }
+        if let Some(parent) = skin.package_dir.parent() {
+            let sibling_companion = parent
+                .join("Hortus_deSart")
+                .join(crate::COMPANION_SUBDIR)
+                .join(filename);
+            if sibling_companion.is_file() {
+                return Some(sibling_companion);
+            }
+            let sibling_direct = parent.join("Hortus_deSart").join(filename);
+            if sibling_direct.is_file() {
+                return Some(sibling_direct);
+            }
+        }
+    }
+
+    None
+}
+
 impl PreloadedUiAssets {
-    /// Decodes optional `<dll_dir>/appearance_icon.png`, `<dll_dir>/default_icon.png`,
+    /// Decodes optional plugin icons (`appearance_icon.png`, `default_icon.png`)
     /// and per-skin RGBA PNGs on the caller thread.
     pub fn decode_skin_and_tab_pngs(
         dll_dir: &std::path::Path,
@@ -213,8 +257,16 @@ impl PreloadedUiAssets {
         Option<DecodedRgbaImage>,
         Vec<PreloadedSkinImages>,
     ) {
-        let appearance_icon = crate::assets::load_png_rgba(&dll_dir.join("appearance_icon.png"));
-        let default_icon = crate::assets::load_png_rgba(&dll_dir.join("default_icon.png"));
+        let appearance_icon = resolve_plugin_icon_path(dll_dir, skins, "appearance_icon.png")
+            .and_then(|p| {
+                log::info!("Loading appearance_icon.png from {}", p.display());
+                crate::assets::load_png_rgba(&p)
+            });
+        let default_icon = resolve_plugin_icon_path(dll_dir, skins, "default_icon.png")
+            .and_then(|p| {
+                log::info!("Loading default_icon.png from {}", p.display());
+                crate::assets::load_png_rgba(&p)
+            });
         let mut skin_images = Vec::with_capacity(skins.len());
 
         for skin in skins {
@@ -2396,5 +2448,63 @@ mod tests {
             resolve_overlay_mode(app_tab, true),
             (ActiveOverlayMode::NativeAppearanceTab, true)
         );
+    }
+
+    #[test]
+    fn test_resolve_plugin_icon_path_priority_and_fallbacks() {
+        let root = std::env::temp_dir().join(format!(
+            "hortus_icon_resolve_test_{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+
+        let dll_dir = root.join("dll_host");
+        let companion_dir = dll_dir.join(crate::COMPANION_SUBDIR);
+        let mods_root = root.join("mods");
+        let skin_dir = mods_root.join("Leva");
+        let sibling_companion = mods_root.join("Hortus_deSart").join(crate::COMPANION_SUBDIR);
+
+        std::fs::create_dir_all(&companion_dir).unwrap();
+        std::fs::create_dir_all(&skin_dir).unwrap();
+        std::fs::create_dir_all(&sibling_companion).unwrap();
+
+        let mut skin = sample_skin(4045);
+        skin.package_dir = skin_dir.clone();
+        let skins = vec![skin];
+
+        assert_eq!(
+            resolve_plugin_icon_path(&dll_dir, &skins, "default_icon.png"),
+            None
+        );
+
+        let p_sibling = sibling_companion.join("default_icon.png");
+        std::fs::write(&p_sibling, b"png").unwrap();
+        assert_eq!(
+            resolve_plugin_icon_path(&dll_dir, &skins, "default_icon.png"),
+            Some(p_sibling)
+        );
+
+        let p_skin = skin_dir.join("default_icon.png");
+        std::fs::write(&p_skin, b"png").unwrap();
+        assert_eq!(
+            resolve_plugin_icon_path(&dll_dir, &skins, "default_icon.png"),
+            Some(p_skin)
+        );
+
+        let p_companion = companion_dir.join("default_icon.png");
+        std::fs::write(&p_companion, b"png").unwrap();
+        assert_eq!(
+            resolve_plugin_icon_path(&dll_dir, &skins, "default_icon.png"),
+            Some(p_companion)
+        );
+
+        let p_direct = dll_dir.join("default_icon.png");
+        std::fs::write(&p_direct, b"png").unwrap();
+        assert_eq!(
+            resolve_plugin_icon_path(&dll_dir, &skins, "default_icon.png"),
+            Some(p_direct)
+        );
+
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

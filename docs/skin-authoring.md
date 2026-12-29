@@ -113,12 +113,14 @@ Overrides gameplay movement foley/footsteps and cutscene equipment movement audi
 
 ---
 
-## 3. Optional Plugin Icons
+## 3. Optional Plugin Icons & Configuration
 
-Optional transparent PNGs placed in `Hortus_deSart/`:
+Place optional transparent PNGs and `config.ini` inside the ME3 Manager native companion folder `Hortus_deSart/hortus_desart/` so drag-and-drop profile imports copy them automatically alongside `hortus_desart.dll`:
 
 - `appearance_icon.png`: Resampled to `148 × 148` and uploaded to Scaleform as a two-state tab icon (selected halo / unselected matte slate), and reused as an `18%` empty-slot silhouette. Falls back to the built-in mirror icon pair (`40335`/`40329`).
 - `default_icon.png`: Rendered as a translucent emblem (`0.68` alpha) inside Slot 0 (**Default** / **默认外观**) and its detail card. Falls back to `MENU_In_Mark_05`.
+
+Lookup order for each icon: `<dll_dir>/<name>` → `<dll_dir>/hortus_desart/<name>` → discovered skin package folders (and their sibling `Hortus_deSart/`). Configuration lookup prefers `<dll_dir>/hortus_desart/config.ini` and falls back to `<dll_dir>/hortus_desart.ini`.
 
 ---
 
